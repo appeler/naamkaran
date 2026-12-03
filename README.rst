@@ -6,7 +6,7 @@ naamkaran: generative model for names
 .. image:: https://img.shields.io/pypi/v/naamkaran.svg
     :target: https://pypi.python.org/pypi/naamkaran
 .. image:: https://static.pepy.tech/badge/naamkaran
-    :target: https://pepy.tech/project/naamkaran
+    :target: https://pepy.tech/projects/naamkaran
 .. image:: https://img.shields.io/badge/docs-github.io-blue
     :target: https://appeler.github.io/naamkaran/
 .. image:: https://img.shields.io/badge/%F0%9F%A4%97-models-yellow
@@ -126,3 +126,8 @@ License
 -------
 
 The package is released under the `MIT License <https://opensource.org/licenses/MIT>`_.
+
+Related repositories
+--------------------
+
+`Related appeler projects <https://github.com/appeler/naamkaran/blob/main/RELATED.md>`__.
