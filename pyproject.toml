@@ -5,14 +5,21 @@ build-backend = "uv_build"
 [project]
 name = "naamkaran"
 version = "0.3.0"
-description = "Generative model for names."
+description = "Generate synthetic name-like strings for testing and demos with a character-level model trained on Florida voter names"
 readme = "README.rst"
 license = "MIT"
 authors = [
     {name = "Rajashekar Chintalapati", email = "rajshekar.ch@gmail.com"},
     {name = "Gaurav Sood"},
 ]
-keywords = ["generate", "names", "machine-learning", "nlp"]
+keywords = [
+    "names",
+    "name generation",
+    "synthetic data",
+    "character-level model",
+    "lstm",
+    "test data",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -21,6 +28,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Utilities",
+    "Intended Audience :: Science/Research",
 ]
 requires-python = ">=3.13"
 dependencies = [
@@ -59,6 +67,7 @@ Homepage = "https://github.com/appeler/naamkaran"
 Documentation = "https://appeler.github.io/naamkaran/"
 Repository = "https://github.com/appeler/naamkaran"
 Issues = "https://github.com/appeler/naamkaran/issues"
+Changelog = "https://github.com/appeler/naamkaran/blob/main/CHANGELOG.md"
 
 [project.scripts]
 generate_names = "naamkaran.generate:main"
