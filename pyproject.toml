@@ -5,14 +5,21 @@ build-backend = "uv_build"
 [project]
 name = "naamkaran"
 version = "0.3.0"
-description = "Generative model for names."
+description = "Generate synthetic name-like strings for testing and demos with a character-level model trained on Florida voter names"
 readme = "README.rst"
 license = "MIT"
 authors = [
     {name = "Rajashekar Chintalapati", email = "rajshekar.ch@gmail.com"},
     {name = "Gaurav Sood"},
 ]
-keywords = ["generate", "names", "machine-learning", "nlp"]
+keywords = [
+    "names",
+    "name generation",
+    "synthetic data",
+    "character-level model",
+    "lstm",
+    "test data",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -21,6 +28,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Utilities",
+    "Intended Audience :: Science/Research",
 ]
 requires-python = ">=3.13"
 dependencies = [
@@ -59,6 +67,7 @@ Homepage = "https://github.com/appeler/naamkaran"
 Documentation = "https://appeler.github.io/naamkaran/"
 Repository = "https://github.com/appeler/naamkaran"
 Issues = "https://github.com/appeler/naamkaran/issues"
+Changelog = "https://github.com/appeler/naamkaran/blob/main/CHANGELOG.md"
 
 [project.scripts]
 generate_names = "naamkaran.generate:main"
@@ -186,4 +195,12 @@ audit_ignore = [
     "CVE-2026-112901",
     "CVE-2026-114501",
     "GHSA-78g4-xqwv-q3g8",
+    # orjson advisories PYSEC-2026-4403..4406 (key substitution in loads, heap
+    # overflow in dumps). No fixed release exists: 3.13.0 is the latest and the
+    # last affected version (OSV, checked 2026-12-18). orjson arrives only via
+    # the [web] extra's gradio, used by the optional web demo. Remove when orjson publishes a fix.
+    "PYSEC-2026-4403",
+    "PYSEC-2026-4404",
+    "PYSEC-2026-4405",
+    "PYSEC-2026-4406",
 ]
