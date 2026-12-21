@@ -1,5 +1,5 @@
-naamkaran: generative model for names
--------------------------------------
+naamkaran: a generative model for names
+---------------------------------------
 
 .. image:: https://github.com/appeler/naamkaran/actions/workflows/ci.yml/badge.svg
     :target: https://github.com/appeler/naamkaran/actions/workflows/ci.yml
