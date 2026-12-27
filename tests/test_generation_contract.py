@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
-import pytest
+from unittest.mock import patch
 
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+import torch
+
+from naamkaran import generate_names
+from naamkaran.model import NameGenerator
 from naamkaran.naam import Naamkaran
 
 
@@ -54,3 +61,16 @@ def test_every_non_vocabulary_model_index_is_a_stop_token() -> None:
     assert Naamkaran._is_stop_token(55, vocabulary_size)
     assert Naamkaran._is_stop_token(56, vocabulary_size)
     assert not Naamkaran._is_stop_token(54, vocabulary_size)
+
+
+def test_space_is_a_delimiter_only_for_original_weights(tmp_path):
+    pq.write_table(
+        pa.table({"token": [" ", "A", "b"]}), tmp_path / "vocabulary.parquet"
+    )
+    for extra, expected in [(2, "A"), (1, "A b")]:
+        model = NameGenerator(3 + extra, 2, 8, 3 + extra)
+        torch.save(model.state_dict(), tmp_path / "naamkaran.pt")
+        with patch(
+            "torch.multinomial", side_effect=[torch.tensor([i]) for i in (0, 2, 3)]
+        ):
+            assert generate_names("A", model_dir=tmp_path) == [expected]

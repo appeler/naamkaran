@@ -28,9 +28,15 @@ def split(names: list[str]) -> tuple[list[str], list[str], list[str]]:
     return train, validation, test
 
 
-def prepare(source: Path, folder: Path, *, spelling_only: bool = False) -> dict:
+def prepare(
+    source: Path,
+    folder: Path,
+    *,
+    spelling_only: bool = False,
+    name_column: str = "name_first",
+) -> dict:
     """Keep one row per spelling, recording conflicts before keeping the first label."""
-    columns = ["name_first"] if spelling_only else ["name_first", "gender"]
+    columns = [name_column] if spelling_only else [name_column, "gender"]
     data = csv.open_csv(
         source,
         convert_options=csv.ConvertOptions(
@@ -83,6 +89,12 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--spelling-only", action="store_true")
+    parser.add_argument("--name-column", default="name_first")
     args = parser.parse_args()
-    result = prepare(args.source, args.folder, spelling_only=args.spelling_only)
+    result = prepare(
+        args.source,
+        args.folder,
+        spelling_only=args.spelling_only,
+        name_column=args.name_column,
+    )
     print(json.dumps(result, indent=2))  # noqa: T201

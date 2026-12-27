@@ -46,7 +46,12 @@ def get_args(
         "--gender",
         type=str,
         default="M",
-        help="Gender of the name.",
+        choices=["F", "M", "none"],
+        help="Model label. Use none for spelling-only models.",
+    )
+    parser.add_argument(
+        "--model-dir",
+        help="Local directory containing both the weights and vocabulary.",
     )
     parser.add_argument(
         "-t",

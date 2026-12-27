@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import pyarrow.parquet as pq
 import torch
 
 from ._resources import resolve_model
 from .model import NameGenerator
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class Naamkaran:
@@ -77,6 +81,8 @@ class Naamkaran:
         model_fn: str,
         vocab_fn: str,
         max_attempts: int | None = None,
+        *,
+        model_dir: str | Path | None = None,
     ) -> list[str]:
         """Generate name-like strings with bounded rejection sampling.
 
@@ -92,6 +98,8 @@ class Naamkaran:
             vocab_fn: Vocabulary artifact name or local override filename.
             max_attempts: Maximum candidates to sample before failing. Defaults
                 to 1,000 attempts per requested string.
+            model_dir: Directory containing both local files. Takes precedence
+                over NAAMKARAN_MODEL_DIR. Missing files raise FileNotFoundError.
 
         Returns:
             Generated name-like strings.
@@ -111,11 +119,16 @@ class Naamkaran:
             temperature,
             max_attempts,
         )
-        model_path = resolve_model(model_fn.removeprefix("models/"))
-        vocab_path = resolve_model(vocab_fn.removeprefix("models/"))
+        model_path = resolve_model(model_fn.removeprefix("models/"), model_dir)
+        vocab_path = resolve_model(vocab_fn.removeprefix("models/"), model_dir)
 
         vocab = pq.read_table(vocab_path, columns=["token"])["token"].to_pylist()
         n_letters = len(vocab)
+        if (
+            not all(isinstance(t, str) and len(t) == 1 for t in vocab)
+            or len(set(vocab)) != n_letters
+        ):
+            raise ValueError("Vocabulary must contain distinct single characters")
         all_letters = "".join(vocab)
         if start_letter not in all_letters:
             raise ValueError("start_letter is outside the model vocabulary")
@@ -127,6 +140,9 @@ class Naamkaran:
         gender_size = weights["gender_embedding.weight"].shape[0]
         if vocab_size not in {n_letters + 1, n_letters + 2}:
             raise ValueError("Vocabulary and model have different sizes")
+        old_checkpoint = vocab_size == n_letters + 2
+        if gender_size not in {1, 2}:
+            raise ValueError("Unexpected number of conditioning labels")
         if gender_size == 1 and gender is not None:
             raise ValueError("Use gender=None with a spelling-only checkpoint")
         if gender_size == 2 and gender is None:
@@ -141,7 +157,7 @@ class Naamkaran:
         initial = model.init_hidden(1, device)
         # The published weights have two unused classes and start at the
         # supplied letter. Retrained models read a boundary before that letter.
-        if vocab_size == n_letters + 1:
+        if not old_checkpoint:
             start = torch.tensor([[n_letters]], device=device)
             _, initial = model(start, gender_tensor, initial)
 
@@ -155,7 +171,11 @@ class Naamkaran:
                 output, hidden = model(inputs, gender_tensor, hidden)
                 probs = torch.softmax(output[0, -1] / temperature, dim=-1)
                 token = int(torch.multinomial(probs, 1).item())
-                if Naamkaran._is_stop_token(token, n_letters):
+                # The original training targets had no end marker. Preserve
+                # the published model's first-word convention only for it.
+                if Naamkaran._is_stop_token(token, n_letters) or (
+                    old_checkpoint and all_letters[token] == " "
+                ):
                     break
                 generated_name += all_letters[token]
 

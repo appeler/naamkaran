@@ -23,7 +23,7 @@ def test_local_override_avoids_the_network(
 def test_missing_artifact_uses_exact_pinned_location(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("NAAMKARAN_MODEL_DIR", str(tmp_path))
+    monkeypatch.delenv("NAAMKARAN_MODEL_DIR", raising=False)
     downloaded = tmp_path / "downloaded.pt"
     downloaded.write_bytes(b"downloaded weights")
     expected_hash = MODEL_MANIFEST["artifacts"]["naamkaran.pt"]["sha256"]
@@ -45,7 +45,7 @@ def test_revision_is_an_immutable_commit() -> None:
 def test_unknown_remote_artifact_is_rejected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("NAAMKARAN_MODEL_DIR", str(tmp_path))
+    monkeypatch.delenv("NAAMKARAN_MODEL_DIR", raising=False)
     with (
         patch("huggingface_hub.hf_hub_download") as download,
         pytest.raises(ValueError, match="Unknown model artifact"),
@@ -77,3 +77,25 @@ def test_pinned_revision_contains_every_artifact() -> None:
         downloaded = Path(hf_hub_download(HF_REPO, filename, revision=HF_REVISION))
         assert hashlib.sha256(downloaded.read_bytes()).hexdigest() == metadata["sha256"]
         assert downloaded.stat().st_size == metadata["size"]
+
+
+def test_partial_local_model_never_falls_back_to_another_vocabulary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    (tmp_path / "naamkaran.pt").write_bytes(b"local weights")
+    monkeypatch.setenv("NAAMKARAN_MODEL_DIR", str(tmp_path))
+    with (
+        patch("huggingface_hub.hf_hub_download") as download,
+        pytest.raises(FileNotFoundError, match=r"vocabulary\.parquet"),
+    ):
+        resolve_model("vocabulary.parquet")
+    download.assert_not_called()
+
+
+def test_explicit_directory_takes_precedence(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("NAAMKARAN_MODEL_DIR", str(tmp_path / "missing"))
+    model = tmp_path / "naamkaran.pt"
+    model.touch()
+    assert resolve_model(model.name, tmp_path) == str(model)
+    with pytest.raises(ValueError, match="empty"):
+        resolve_model(model.name, "")

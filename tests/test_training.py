@@ -98,3 +98,14 @@ def test_checkpoint_round_trip(tmp_path, monkeypatch, spelling_only):
         assert generate_names("A", gender=gender) == ["A B"]
     with pytest.raises(ValueError, match="gender"):
         generate_names("A", gender="F" if spelling_only else None)
+
+
+def test_aggregated_rolls_give_each_spelling_one_vote(tmp_path):
+    source = tmp_path / "rolls.csv"
+    rows = [f"A{letter},20" for letter in string.ascii_lowercase]
+    rows.extend(["Aa,1000", "AA,30", "Q,123"])
+    source.write_text("first_name,count\n" + "\n".join(rows))
+    result = prepare(source, tmp_path, spelling_only=True, name_column="first_name")
+    assert result["rows"] == 29
+    assert result["spellings"] == 26
+    assert result["conflicting_labels"] is None

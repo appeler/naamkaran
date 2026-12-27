@@ -12,7 +12,7 @@ response = requests.post(url, json=data, timeout=30)  # nosec B113
 # Check if the request was successful (HTTP status code 200)
 if response.status_code == 200:
     # Parse the JSON response
-    generated_names = response.json()
+    generated_names = response.json()["names"]
 
     # Print the generated names
     print("Generated Names:")
