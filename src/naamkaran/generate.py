@@ -56,9 +56,9 @@ class GenerateNames(Naamkaran):
             vocab_fn = options[model]["vocabulary"]
 
         if max_length is None:
-            max_length = 28 if model else 5
+            max_length = 28 if gender is None else 5
         if temperature is None:
-            temperature = 1.0 if model else 0.5
+            temperature = 1.0 if gender is None else 0.5
         return Naamkaran.generate(
             start_letter,
             end_letter,
@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         start = args.start_letter
         gender = args.gender
         if args.model is None:
-            if start is None:
+            if start is None and gender != "none":
                 start = "a"
             if gender is None:
                 gender = "M"

@@ -147,6 +147,10 @@ class Naamkaran:
         if vocab_size not in {n_letters + 1, n_letters + 2}:
             raise ValueError("Vocabulary and model have different sizes")
         old_checkpoint = vocab_size == n_letters + 2
+        if not old_checkpoint and any(
+            t is not None and t.isspace() for t in (start_letter, end_letter)
+        ):
+            raise ValueError("A spelling cannot start or end with whitespace")
         if gender_size not in {1, 2}:
             raise ValueError("Unexpected number of conditioning labels")
         if gender_size == 1 and gender is not None:
@@ -189,6 +193,8 @@ class Naamkaran:
                     break
                 generated_name += all_letters[token]
 
+            if not old_checkpoint:
+                generated_name = generated_name.strip()
             if not generated_name:
                 continue
             matches_requested_end = (

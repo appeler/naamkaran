@@ -60,6 +60,8 @@ def index():
                     "start_letter": fields.get("start_letter") or None,
                 }
             )
+        except FileNotFoundError:
+            error = "The requested model is unavailable. Check the model directory."
         except (ValueError, RuntimeError) as exc:
             error = str(exc)
     return render_template("index.html", fields=fields, names=names, error=error)
@@ -70,6 +72,8 @@ def generate_names_api():
     """Return the generated names as a JSON array under the names key."""
     try:
         return jsonify(names=generate(request.get_json(silent=True)))
+    except FileNotFoundError:
+        return jsonify(error="The requested model is unavailable."), 503
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     except RuntimeError:

@@ -152,6 +152,8 @@ def train(
             state["best_epoch"],
             state["best_loss"],
         )
+        # The checkpoint is authoritative if the final history write was interrupted.
+        (output / "history.json").write_text(json.dumps(history, indent=2) + "\n")
     for epoch in range(len(history) + 1, epochs + 1):
         if len(history) - best_epoch >= patience:
             break

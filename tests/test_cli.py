@@ -36,3 +36,21 @@ def test_cli_supports_unconstrained_indian_names(capsys):
     assert draw.call_args.args[0] is None
     assert draw.call_args.args[4] is None
     assert capsys.readouterr().out == "Vina\n"
+
+
+def test_local_spelling_cli_samples_first_letter():
+    with patch("naamkaran.generate.generate_names", return_value=["Riya"]) as draw:
+        assert main(["--model-dir", "run", "--gender", "none"]) == 0
+    assert draw.call_args.args[0] is None
+
+
+def test_cli_help_explains_model_defaults(capsys):
+    import pytest
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+    assert exit_info.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert "(default: None)" not in help_text
+    assert "5 for the original model" in help_text
+    assert "28 for spelling models" in help_text

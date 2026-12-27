@@ -97,3 +97,17 @@ def test_named_model_samples_initial_and_learns_stop(tmp_path, key):
 def test_unknown_model_fails_without_network():
     with pytest.raises(ValueError, match="model must"):
         generate_names(model="unknown")
+
+
+def test_spelling_truncation_never_counts_trailing_spaces_as_new_names(tmp_path):
+    pq.write_table(
+        pa.table({"token": [" ", "A", "b"]}), tmp_path / "vocabulary.parquet"
+    )
+    model = NameGenerator(4, 1, 8, 4)
+    torch.save(model.state_dict(), tmp_path / "naamkaran.pt")
+    with patch("torch.multinomial", side_effect=[torch.tensor([i]) for i in (2, 0)]):
+        assert generate_names("A", gender=None, model_dir=tmp_path, max_length=3) == [
+            "Ab"
+        ]
+    with pytest.raises(ValueError, match="whitespace"):
+        generate_names("A", gender=None, model_dir=tmp_path, end_letter=" ")

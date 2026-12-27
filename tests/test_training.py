@@ -87,6 +87,7 @@ def test_checkpoint_round_trip(tmp_path, monkeypatch, spelling_only):
     prepare(source, tmp_path, spelling_only=spelling_only)
     output = tmp_path / "model"
     history = train(tmp_path, output, epochs=2, batch_size=7)
+    (output / "history.json").unlink()
     assert train(tmp_path, output, epochs=2, batch_size=7) == history
     result = evaluate(tmp_path, output, batch_size=2)
     assert result["selected"] == min(history, key=lambda r: r["validation"])

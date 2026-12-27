@@ -31,3 +31,16 @@ def test_invalid_web_label_fails_before_sampling(client):
     client, _ = client
     response = client.post("/generate_names", json={"gender": ["M"]})
     assert response.status_code == 400
+
+
+def test_missing_model_has_a_safe_web_error(client):
+    client, draw = client
+    draw.side_effect = FileNotFoundError("/private/example/checkpoint")
+    page = client.post("/", data={"source": "florida"})
+    assert page.status_code == 200
+    assert b"unavailable" in page.data
+    assert b"/private/" not in page.data
+    response = client.post("/generate_names", json={"model": "india"})
+    assert response.status_code == 503
+    assert "unavailable" in response.get_json()["error"]
+    assert b"/private/" not in response.data
