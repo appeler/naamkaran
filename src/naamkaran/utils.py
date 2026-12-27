@@ -17,7 +17,7 @@ def get_args(
         "-s",
         "--start_letter",
         type=str,
-        default="a",
+        default=None,
         help="The starting letter of the name.",
     )
     parser.add_argument(
@@ -38,16 +38,21 @@ def get_args(
         "-m",
         "--max_length",
         type=int,
-        default=5,
+        default=None,
         help="Maximum length of the name.",
     )
     parser.add_argument(
         "-g",
         "--gender",
         type=str,
-        default="M",
+        default=None,
         choices=["F", "M", "none"],
         help="Model label. Use none for spelling-only models.",
+    )
+    parser.add_argument(
+        "--model",
+        choices=["india", "florida"],
+        help="Select an unconditioned spelling model.",
     )
     parser.add_argument(
         "--model-dir",
@@ -57,7 +62,7 @@ def get_args(
         "-t",
         "--temperature",
         type=float,
-        default=0.5,
+        default=None,
         help="Temperature for the softmax function.",
     )
     parser.add_argument(

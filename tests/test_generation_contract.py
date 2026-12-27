@@ -74,3 +74,26 @@ def test_space_is_a_delimiter_only_for_original_weights(tmp_path):
             "torch.multinomial", side_effect=[torch.tensor([i]) for i in (0, 2, 3)]
         ):
             assert generate_names("A", model_dir=tmp_path) == [expected]
+
+
+@pytest.mark.parametrize("key", ["india", "florida"])
+def test_named_model_samples_initial_and_learns_stop(tmp_path, key):
+    from safetensors.torch import save_file
+
+    folder = tmp_path / key
+    folder.mkdir()
+    pq.write_table(pa.table({"token": [" ", "A", "b"]}), folder / "vocabulary.parquet")
+    model = NameGenerator(4, 1, 8, 4)
+    save_file(model.state_dict(), folder / "model.safetensors")
+    draws = [torch.tensor([i]) for i in (1, 0, 2, 3)]
+    with patch("torch.multinomial", side_effect=draws):
+        assert generate_names(model=key, model_dir=tmp_path) == ["A b"]
+    with pytest.raises(ValueError, match="Omit gender"):
+        generate_names(model=key, gender="F")
+    with pytest.raises(ValueError, match="custom filenames"):
+        generate_names(model=key, model_fn="other.pt")
+
+
+def test_unknown_model_fails_without_network():
+    with pytest.raises(ValueError, match="model must"):
+        generate_names(model="unknown")

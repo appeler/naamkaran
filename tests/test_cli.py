@@ -27,3 +27,12 @@ def test_missing_local_directory_is_an_error(tmp_path, capsys):
     captured = capsys.readouterr()
     assert "Missing local model file" in captured.err
     assert not captured.out
+
+
+def test_cli_supports_unconstrained_indian_names(capsys):
+    with patch("naamkaran.generate.generate_names", return_value=["Vina"]) as draw:
+        assert main(["--model", "india"]) == 0
+    assert draw.call_args.kwargs["model"] == "india"
+    assert draw.call_args.args[0] is None
+    assert draw.call_args.args[4] is None
+    assert capsys.readouterr().out == "Vina\n"

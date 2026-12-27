@@ -5,7 +5,7 @@ build-backend = "uv_build"
 [project]
 name = "naamkaran"
 version = "0.4.0"
-description = "Generate synthetic name-like strings for testing and demos with a character-level model trained on Florida voter names"
+description = "Generate synthetic first names with character-level models trained on Indian electoral rolls and Florida voter registrations"
 readme = "README.rst"
 license = "MIT"
 authors = [
@@ -36,6 +36,7 @@ dependencies = [
     "numpy>=2.4.1,<3",
     "huggingface-hub>=2.7.0",
     "pyarrow>=25",
+    "safetensors>=0.5,<1",
 ]
 license-files = ["LICENSE"]
 

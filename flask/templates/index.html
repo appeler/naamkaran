@@ -22,8 +22,8 @@
 <h1>Naamkaran</h1>
 <p>Generate synthetic names for testing and demonstrations.</p>
 <form method="post">
-  <label>First letter
-    <input name="start_letter" required maxlength="1" value="{{ fields.get('start_letter', 'A') }}">
+  <label>First letter (optional)
+    <input name="start_letter" maxlength="1" value="{{ fields.get('start_letter', '') }}">
   </label>
   <label>Last letter (optional)
     <input name="end_letter" maxlength="1" value="{{ fields.get('end_letter', '') }}">
@@ -32,22 +32,22 @@
     <input type="number" name="how_many" required min="1" max="100" value="{{ fields.get('how_many', 5) }}">
   </label>
   <label>Maximum length
-    <input type="number" name="max_length" required min="1" max="28" value="{{ fields.get('max_length', 8) }}">
+    <input type="number" name="max_length" required min="1" max="28" value="{{ fields.get('max_length', 28) }}">
   </label>
-  <label>Model label
-    <select name="gender">
-      {% for code, label in [('M', 'M'), ('F', 'F'), ('', 'None (spelling only)')] %}
-      <option value="{{ code }}" {% if fields.get('gender', 'M') == code %}selected{% endif %}>{{ label }}</option>
+  <label>Model
+    <select name="source">
+      {% for code, label in [('india', 'India'), ('florida', 'Florida'), ('F', 'Original Florida · F'), ('M', 'Original Florida · M'), ('', 'Local model')] %}
+      <option value="{{ code }}" {% if fields.get('source', 'india') == code %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
   </label>
   <label>Temperature
-    <input type="number" name="temperature" required min=".1" max="2" step=".1" value="{{ fields.get('temperature', 0.8) }}">
+    <input type="number" name="temperature" required min=".1" max="2" step=".1" value="{{ fields.get('temperature', 1) }}">
   </label>
   <button>Generate names</button>
 </form>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if names %}<ul>{% for name in names %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
-<p><small>Choose None for a spelling-only model. Higher temperatures give more varied spellings.</small></p>
+<p><small>The original Florida model needs a first letter. Higher temperatures give more varied spellings.</small></p>
 </main>
 </html>

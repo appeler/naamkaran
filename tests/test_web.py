@@ -17,12 +17,14 @@ def client():
 def test_form_and_json_use_the_same_spelling_mode(client):
     client, draw = client
     assert client.get("/").status_code == 200
-    response = client.post("/", data={"gender": ""})
+    response = client.post("/", data={"source": "india"})
     assert b"<li>Ari</li>" in response.data
     assert draw.call_args.kwargs["gender"] is None
-    response = client.post("/generate_names", json={"gender": None})
+    assert draw.call_args.kwargs["model"] == "india"
+    response = client.post("/generate_names", json={"model": "india"})
     assert response.get_json() == {"names": ["Ari"]}
     assert draw.call_args.kwargs["gender"] is None
+    assert draw.call_args.kwargs["model"] == "india"
 
 
 def test_invalid_web_label_fails_before_sampling(client):
