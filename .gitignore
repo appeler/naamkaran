@@ -16,3 +16,5 @@ docs/_site/
 htmlcov/
 output.csv
 Dockerfile
+
+/training/runs/

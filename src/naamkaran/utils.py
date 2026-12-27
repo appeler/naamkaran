@@ -11,14 +11,14 @@ def get_args(
         prog=prog,
         description=description,
         epilog=epilog,
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
         "-s",
         "--start_letter",
         type=str,
-        default="a",
-        help="The starting letter of the name.",
+        default=None,
+        help="Starting letter. Defaults to a for the "
+        "original model. Spelling models sample it.",
     )
     parser.add_argument(
         "-e",
@@ -32,34 +32,47 @@ def get_args(
         "--how_many",
         type=int,
         default=1,
-        help="How many names to generate.",
+        help="Number of names to generate (default 1).",
     )
     parser.add_argument(
         "-m",
         "--max_length",
         type=int,
-        default=5,
-        help="Maximum length of the name.",
+        default=None,
+        help="Maximum length. Defaults to 5 for the "
+        "original model and 28 for spelling models.",
     )
     parser.add_argument(
         "-g",
         "--gender",
         type=str,
-        default="M",
-        help="Gender of the name.",
+        default=None,
+        choices=["F", "M", "none"],
+        help="Defaults to M for the original model. "
+        "Use none for a local spelling model.",
+    )
+    parser.add_argument(
+        "--model",
+        choices=["india", "florida"],
+        help="Select an unconditioned spelling model.",
+    )
+    parser.add_argument(
+        "--model-dir",
+        help="Local directory containing both the weights and vocabulary.",
     )
     parser.add_argument(
         "-t",
         "--temperature",
         type=float,
-        default=0.5,
-        help="Temperature for the softmax function.",
+        default=None,
+        help="Temperature. Defaults to 0.5 for the "
+        "original model and 1 for spelling models.",
     )
     parser.add_argument(
         "--max_attempts",
         type=int,
         default=None,
-        help="Maximum candidates to sample before failing.",
+        help="Maximum attempts. Defaults to 1,000 per requested name.",
     )
 
     return parser.parse_args(argv)

@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0]
+
+### Fixed
+
+- Split distinct cleaned spellings into training, validation and test sets.
+  The old notebook reused training rows in both evaluation sets. Its scores
+  do not establish performance on unseen spellings.
+- Score every test row, exclude padding and report the probability of each
+  complete spelling. Newly trained models learn a distinct end symbol.
+- Require both local files. Missing files previously fell back to the
+  published model, which could pair local weights with the wrong vocabulary.
+
+### Added
+
+- Select the India or Florida spelling model with `model="india"` or
+  `model="florida"` in Python, or `--model india` and `--model florida`
+  in the CLI. Both load SafeTensors from the pinned Hub release, can sample
+  the first letter and take no gender label.
+- Train from first names alone, including aggregated tables. Use `model_dir`
+  in Python or `--model-dir` on the command line to choose a local run.
+  For spelling-only models, use `gender=None` or `--gender none`.
+
+### Changed
+
+- The local text demo and JSON API now share Flask. Run
+  `uv run --extra web python flask/flask_api.py` in a source checkout.
+  The web extra no longer installs Gradio, Pillow or orjson.
+- The original checkpoint is unchanged. All 48 seeded generation calls
+  matched 0.3.0 exactly on CPU with PyTorch 2.15. Only new checkpoints
+  preserve internal spaces and learn stopping from training targets.
+
 ## [0.3.0] - 2026-08-17
 
 ### Changed

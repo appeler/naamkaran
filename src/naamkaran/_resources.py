@@ -28,13 +28,16 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def resolve_model(filename: str) -> str:
+def resolve_model(filename: str, model_dir: str | Path | None = None) -> str:
     """Return a local path for a pinned model artifact."""
-    override = os.environ.get(MODEL_DIR_ENV)
-    if override:
+    override = model_dir if model_dir is not None else os.environ.get(MODEL_DIR_ENV)
+    if override is not None:
+        if not str(override).strip():
+            raise ValueError("The model directory must not be empty")
         candidate = Path(override) / filename
         if candidate.is_file():
             return str(candidate)
+        raise FileNotFoundError(f"Missing local model file: {candidate}")
 
     from huggingface_hub import hf_hub_download
 

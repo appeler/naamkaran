@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naamkaran</title>
+<style>
+  * { box-sizing: border-box }
+  body { max-width: 44rem; margin: 6vh auto; padding: 1.4rem; color: #1c3031;
+         background: #fcfbf7; font: 1.05rem/1.5 system-ui, sans-serif }
+  h1 { margin: 0; font: 3rem/1.2 Georgia, serif; letter-spacing: -.04em }
+  form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(15rem,100%),1fr));
+         gap: 1rem; margin: 2rem auto 1rem }
+  input, select, button { display: block; width: 100%; font: inherit; padding: .55rem;
+                          background: white; color: inherit; border: 1px solid #899695;
+                          border-radius: .3rem; margin-top: .25rem }
+  button { grid-column: 1/-1; background: #075c55; color: white; cursor: pointer }
+  ul { padding: 0; list-style: none; columns: 2; font: 1.35rem/1.6 Georgia, serif }
+  li { overflow-wrap: anywhere }
+  [role=alert] { color: #90230e }
+</style>
+<main>
+<h1>Naamkaran</h1>
+<p>Generate synthetic names for testing and demonstrations.</p>
+<form method="post">
+  <label>First letter (optional)
+    <input name="start_letter" maxlength="1" value="{{ fields.get('start_letter', '') }}">
+  </label>
+  <label>Last letter (optional)
+    <input name="end_letter" maxlength="1" value="{{ fields.get('end_letter', '') }}">
+  </label>
+  <label>Number of names
+    <input type="number" name="how_many" required min="1" max="100" value="{{ fields.get('how_many', 5) }}">
+  </label>
+  <label>Maximum length
+    <input type="number" name="max_length" required min="1" max="28" value="{{ fields.get('max_length', 28) }}">
+  </label>
+  <label>Model
+    <select name="source">
+      {% for code, label in [('india', 'India'), ('florida', 'Florida'), ('F', 'Original Florida · F'), ('M', 'Original Florida · M'), ('', 'Local model')] %}
+      <option value="{{ code }}" {% if fields.get('source', 'india') == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Temperature
+    <input type="number" name="temperature" required min=".1" max="2" step=".1" value="{{ fields.get('temperature', 1) }}">
+  </label>
+  <button>Generate names</button>
+</form>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if names %}<ul>{% for name in names %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
+<p><small>The original Florida model needs a first letter. Higher temperatures give more varied spellings.</small></p>
+</main>
+</html>

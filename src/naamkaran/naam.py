@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import pyarrow.parquet as pq
 import torch
+from safetensors.torch import load_file
 
 from ._resources import resolve_model
 from .model import NameGenerator
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class Naamkaran:
@@ -18,16 +23,18 @@ class Naamkaran:
 
     @staticmethod
     def _validate_request(
-        start_letter: str,
+        start_letter: str | None,
         end_letter: str | None,
         how_many: int,
         max_length: int,
-        gender: str,
+        gender: str | None,
         temperature: float,
         max_attempts: int | None,
     ) -> int:
         """Validate generation controls and return a finite attempt budget."""
-        if not isinstance(start_letter, str) or len(start_letter) != 1:
+        if start_letter is not None and (
+            not isinstance(start_letter, str) or len(start_letter) != 1
+        ):
             raise ValueError("start_letter must be exactly one character")
         if end_letter is not None and (
             not isinstance(end_letter, str) or len(end_letter) != 1
@@ -41,7 +48,7 @@ class Naamkaran:
             or max_length < 1
         ):
             raise ValueError("max_length must be a positive integer")
-        if gender not in {"F", "M"}:
+        if gender not in ("F", "M", None):
             raise ValueError("gender must be 'F' or 'M'")
         if (
             not isinstance(temperature, (int, float))
@@ -63,34 +70,39 @@ class Naamkaran:
     @staticmethod
     def _is_stop_token(token_index: int, vocabulary_size: int) -> bool:
         """Return whether a sampled index is a boundary or reserved token."""
-        return token_index == 0 or token_index >= vocabulary_size
+        return token_index >= vocabulary_size
 
     @staticmethod
+    @torch.inference_mode()
     def generate(
-        start_letter: str,
+        start_letter: str | None,
         end_letter: str | None,
         how_many: int,
         max_length: int,
-        gender: str,
+        gender: str | None,
         temperature: float,
         model_fn: str,
         vocab_fn: str,
         max_attempts: int | None = None,
+        *,
+        model_dir: str | Path | None = None,
     ) -> list[str]:
         """Generate name-like strings with bounded rejection sampling.
 
         Args:
-            start_letter: Required first character.
+            start_letter: First character. Trained spelling models can sample it.
             end_letter: Optional required final character.
             how_many: Number of strings to return.
             max_length: Maximum characters per string.
-            gender: Binary conditioning value from the trained model (``F`` or
-                ``M``).
+            gender: ``F`` or ``M`` for a conditional model, or ``None`` for a
+                spelling-only checkpoint.
             temperature: Positive softmax sampling temperature.
             model_fn: Model artifact name or local override filename.
             vocab_fn: Vocabulary artifact name or local override filename.
             max_attempts: Maximum candidates to sample before failing. Defaults
                 to 1,000 attempts per requested string.
+            model_dir: Directory containing both local files. Takes precedence
+                over NAAMKARAN_MODEL_DIR. Missing files raise FileNotFoundError.
 
         Returns:
             Generated name-like strings.
@@ -110,77 +122,81 @@ class Naamkaran:
             temperature,
             max_attempts,
         )
-        model_path = resolve_model(model_fn.removeprefix("models/"))
-        vocab_path = resolve_model(vocab_fn.removeprefix("models/"))
+        model_path = resolve_model(model_fn.removeprefix("models/"), model_dir)
+        vocab_path = resolve_model(vocab_fn.removeprefix("models/"), model_dir)
 
         vocab = pq.read_table(vocab_path, columns=["token"])["token"].to_pylist()
         n_letters = len(vocab)
+        if (
+            not all(isinstance(t, str) and len(t) == 1 for t in vocab)
+            or len(set(vocab)) != n_letters
+        ):
+            raise ValueError("Vocabulary must contain distinct single characters")
         all_letters = "".join(vocab)
-        if start_letter not in all_letters:
+        if start_letter is not None and start_letter not in all_letters:
             raise ValueError("start_letter is outside the model vocabulary")
         if end_letter is not None and end_letter not in all_letters:
             raise ValueError("end_letter is outside the model vocabulary")
-        # Hyperparameters
-        hidden_size = 100
-        n_layers = 1
-        gender_size = 2
-
-        vocab_size = n_letters + 2
         device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-
-        # Initialize the model
-        model = NameGenerator(
-            vocab_size, gender_size, hidden_size, vocab_size, n_layers
-        )
-        model.load_state_dict(
-            torch.load(model_path, map_location=device, weights_only=True)  # nosec B614
-        )
+        if model_path.endswith(".safetensors"):
+            weights = load_file(model_path)
+        else:
+            weights = torch.load(model_path, map_location="cpu", weights_only=True)
+        vocab_size, hidden_size = weights["embedding.weight"].shape
+        gender_size = weights["gender_embedding.weight"].shape[0]
+        if vocab_size not in {n_letters + 1, n_letters + 2}:
+            raise ValueError("Vocabulary and model have different sizes")
+        old_checkpoint = vocab_size == n_letters + 2
+        if not old_checkpoint and any(
+            t is not None and t.isspace() for t in (start_letter, end_letter)
+        ):
+            raise ValueError("A spelling cannot start or end with whitespace")
+        if gender_size not in {1, 2}:
+            raise ValueError("Unexpected number of conditioning labels")
+        if gender_size == 1 and gender is not None:
+            raise ValueError("Use gender=None with a spelling-only checkpoint")
+        if gender_size == 2 and gender is None:
+            raise ValueError("The conditional model requires gender 'F' or 'M'")
+        model = NameGenerator(vocab_size, gender_size, hidden_size, vocab_size)
+        model.load_state_dict(weights)
         model.to(device)
-
-        # set the model to evaluation mode
         model.eval()
+
+        label = {"F": 0, "M": 1, None: 0}[gender]
+        gender_tensor = torch.tensor([label], device=device)
+        initial = model.init_hidden(1, device)
+        # The published weights have two unused classes and start at the
+        # supplied letter. Retrained models read a boundary before that letter.
+        if old_checkpoint and start_letter is None:
+            raise ValueError("The original model requires start_letter")
+        if not old_checkpoint and start_letter is not None:
+            start = torch.tensor([[n_letters]], device=device)
+            _, initial = model(start, gender_tensor, initial)
+
         generated_names = []
-
-        gender_to_idx = {"F": 0, "M": 1}
         for _ in range(attempt_budget):
-            # Convert start_letter to a tensor
-            input_tensor = torch.full(
-                (1,), all_letters.find(start_letter), dtype=torch.long
-            ).to(device)
-
-            # Initialize hidden state
-            hidden = model.init_hidden(1, device)
-
-            # Convert gender to a tensor
-            gender_tensor = (
-                torch.tensor(gender_to_idx[gender], dtype=torch.long)
-                .unsqueeze(0)
-                .to(device)
+            hidden = initial
+            token = (
+                n_letters if start_letter is None else all_letters.index(start_letter)
             )
-
-            # Initialize the generated name with the start letter
-            generated_name = start_letter
-            # Repeatedly predict the next character
-            for _ in range(max_length - 1):
-                # Forward pass
-                with torch.no_grad():
-                    output, hidden = model(
-                        input_tensor.unsqueeze(0), gender_tensor, hidden
-                    )
-                    output_dist = torch.softmax(output[0] / temperature, dim=-1)
-                    top_idx = int(torch.multinomial(output_dist, 1).item())
-
-                # Check if the index is out-of-bounds, which might signal the end
-                if Naamkaran._is_stop_token(top_idx, n_letters):
+            generated_name = start_letter or ""
+            for _ in range(max_length - len(generated_name)):
+                inputs = torch.tensor([[token]], device=device)
+                output, hidden = model(inputs, gender_tensor, hidden)
+                probs = torch.softmax(output[0, -1] / temperature, dim=-1)
+                token = int(torch.multinomial(probs, 1).item())
+                # The original training targets had no end marker. Preserve
+                # the published model's first-word convention only for it.
+                if Naamkaran._is_stop_token(token, n_letters) or (
+                    old_checkpoint and all_letters[token] == " "
+                ):
                     break
+                generated_name += all_letters[token]
 
-                # Append the predicted letter to the generated name
-                next_letter = all_letters[top_idx]
-                generated_name += next_letter
-
-                # Update the input tensor for the next iteration
-                input_tensor = torch.tensor([top_idx], dtype=torch.long).to(device)
-
+            if not old_checkpoint:
+                generated_name = generated_name.strip()
+            if not generated_name:
+                continue
             matches_requested_end = (
                 end_letter is None or generated_name[-1] == end_letter
             )

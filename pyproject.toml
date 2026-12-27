@@ -4,8 +4,8 @@ build-backend = "uv_build"
 
 [project]
 name = "naamkaran"
-version = "0.3.0"
-description = "Generate synthetic name-like strings for testing and demos with a character-level model trained on Florida voter names"
+version = "0.4.0"
+description = "Generate synthetic first names with character-level models trained on Indian electoral rolls and Florida voter registrations"
 readme = "README.rst"
 license = "MIT"
 authors = [
@@ -36,19 +36,21 @@ dependencies = [
     "numpy>=2.4.1,<3",
     "huggingface-hub>=2.7.0",
     "pyarrow>=25",
+    "safetensors>=0.5,<1",
 ]
 license-files = ["LICENSE"]
 
 [project.optional-dependencies]
 web = [
-    "gradio>=6.33.0,<7",
     "flask>=3.1,<4",
     "requests>=2.34,<3",
 ]
 
 [dependency-groups]
-dev = ["pytest>=7.0", "pytest-cov>=4.0", "pytest-xdist>=3.9.0", "ruff>=0.17.7", "pre-commit>=3.0", "pyright>=1.1.390", "pydoclint>=0.5"]
+dev = [{include-group = "test"}, "ruff>=0.17.7", "pre-commit>=3.0", "pyright>=1.1.390", "pydoclint>=0.5"]
 test = [
+    "flask>=3.1,<4",
+    {include-group = "train"},
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "pytest-xdist>=3.9.0",
@@ -60,6 +62,9 @@ docs = [
     "sphinx-copybutton>=0.5",
     "myst-parser>=2.0",
     "py-canon @ git+https://github.com/gojiplus/py-canon@v1",
+]
+train = [
+    "scikit-learn>=1.10.0",
 ]
 
 [project.urls]
@@ -150,57 +155,3 @@ module-root = "src"
 
 [tool.codespell]
 builtin = "clear,rare,en-GB_to_en-US"
-
-[tool.preen]
-# pillow 12.3.0 advisories, all fixed only in 13.0.0, which gradio (every
-# release through 6.30.0) excludes with pillow<13. pillow arrives only through
-# the [web] extra's gradio, and gradio_app.py takes text, number, radio and
-# slider inputs and returns text, so no image is ever decoded. Checked
-# 2026-10-24. Remove when gradio allows pillow>=13.
-audit_ignore = [
-    "CVE-2026-96636",
-    "CVE-2026-96637",
-    "CVE-2026-96638",
-    "CVE-2026-96639",
-    "CVE-2026-96640",
-    "CVE-2026-96641",
-    "CVE-2026-96642",
-    "CVE-2026-96643",
-    "CVE-2026-96644",
-    "CVE-2026-96778",
-    "CVE-2026-112390",
-    "CVE-2026-112391",
-    "CVE-2026-112392",
-    "CVE-2026-112393",
-    "CVE-2026-112395",
-    "CVE-2026-112396",
-    "CVE-2026-112397",
-    "CVE-2026-112398",
-    "CVE-2026-112399",
-    "CVE-2026-112400",
-    "CVE-2026-112401",
-    "CVE-2026-112402",
-    "CVE-2026-112404",
-    "CVE-2026-112405",
-    "CVE-2026-112406",
-    "CVE-2026-112891",
-    "CVE-2026-112892",
-    "CVE-2026-112893",
-    "CVE-2026-112894",
-    "CVE-2026-112895",
-    "CVE-2026-112896",
-    "CVE-2026-112897",
-    "CVE-2026-112899",
-    "CVE-2026-112900",
-    "CVE-2026-112901",
-    "CVE-2026-114501",
-    "GHSA-78g4-xqwv-q3g8",
-    # orjson advisories PYSEC-2026-4403..4406 (key substitution in loads, heap
-    # overflow in dumps). No fixed release exists: 3.13.0 is the latest and the
-    # last affected version (OSV, checked 2026-12-18). orjson arrives only via
-    # the [web] extra's gradio, used by the optional web demo. Remove when orjson publishes a fix.
-    "PYSEC-2026-4403",
-    "PYSEC-2026-4404",
-    "PYSEC-2026-4405",
-    "PYSEC-2026-4406",
-]

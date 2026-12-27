@@ -1,5 +1,35 @@
 {
   "artifacts": {
+    "florida/evaluation.json": {
+      "format": "json",
+      "sha256": "0d504121e3d861ccb980f2236224b32bb67d3e5da93bd10cef3a695cdb0c249a",
+      "size": 1742
+    },
+    "florida/model.safetensors": {
+      "format": "safetensors",
+      "sha256": "e1aaa15478f7f5ef73a1db9111177cc292c327e51dfbe95fd0d6e3216b153dfb",
+      "size": 529296
+    },
+    "florida/vocabulary.parquet": {
+      "format": "parquet",
+      "sha256": "cf779492855314fce75de72a814d815cf5d2fca20eab3c4c404dd5661c1765cb",
+      "size": 681
+    },
+    "india/evaluation.json": {
+      "format": "json",
+      "sha256": "90b86d0d83fc12185345fdf77f51a8559c31935b2a175ff8a75962d73e522500",
+      "size": 1741
+    },
+    "india/model.safetensors": {
+      "format": "safetensors",
+      "sha256": "86c9b9a14e6e12ca99f7094feea88458473599372002abdb62861fc291d17de1",
+      "size": 529296
+    },
+    "india/vocabulary.parquet": {
+      "format": "parquet",
+      "sha256": "cf779492855314fce75de72a814d815cf5d2fca20eab3c4c404dd5661c1765cb",
+      "size": 681
+    },
     "naamkaran.pt": {
       "format": "pytorch_state_dict",
       "sha256": "49a8eb556ef189f54fd05358d7c8a53e3a734cbc696aa045473b0d3ad1552868",
@@ -19,12 +49,32 @@
   "limitations": [
     "Outputs reflect spelling patterns, imbalance, errors, and social biases in the training data.",
     "Binary gender conditioning does not represent the full range of gender identities.",
-    "Generated strings are not verified personal names or representative population samples."
+    "Only the original model uses a binary label. Outputs cannot verify personal characteristics."
   ],
+  "models": {
+    "florida": {
+      "evaluation": "florida/evaluation.json",
+      "source": {
+        "description": "June 2022 Florida voter registration first names",
+        "url": "https://doi.org/10.7910/DVN/UBIG3F"
+      },
+      "vocabulary": "florida/vocabulary.parquet",
+      "weights": "florida/model.safetensors"
+    },
+    "india": {
+      "evaluation": "india/evaluation.json",
+      "source": {
+        "description": "Naampy v2, Indian electoral-roll first names in Latin script",
+        "url": "https://doi.org/10.7910/DVN/WZGJBM"
+      },
+      "vocabulary": "india/vocabulary.parquet",
+      "weights": "india/model.safetensors"
+    }
+  },
   "reference_dataset": {
-    "description": "Early 2022 Florida voter registration names",
+    "description": "Original Florida conditional model, early 2022 voter registration names",
     "url": "https://doi.org/10.7910/DVN/UBIG3F"
   },
   "repository": "gojiberries/naamkaran",
-  "revision": "eaf48b954ae49328de09f8dc4984da9e6f113cbf"
+  "revision": "f3b79a688d215c6bcdcb9fce0eb97cf752afb708"
 }
