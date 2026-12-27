@@ -1,0 +1,2 @@
+# Only the local Flask demo serves this address. CI tests it in tests/test_web.py.
+exclude = ['^http[:]//127\.0\.0\.1:5000/$']
