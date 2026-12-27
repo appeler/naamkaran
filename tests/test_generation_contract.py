@@ -50,7 +50,7 @@ def test_default_attempt_budget_scales_with_requested_count() -> None:
 def test_every_non_vocabulary_model_index_is_a_stop_token() -> None:
     """Both reserved model outputs stop generation instead of indexing past tokens."""
     vocabulary_size = 55
-    assert Naamkaran._is_stop_token(0, vocabulary_size)
+    assert not Naamkaran._is_stop_token(0, vocabulary_size)
     assert Naamkaran._is_stop_token(55, vocabulary_size)
     assert Naamkaran._is_stop_token(56, vocabulary_size)
     assert not Naamkaran._is_stop_token(54, vocabulary_size)

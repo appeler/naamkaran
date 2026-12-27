@@ -47,8 +47,9 @@ web = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=7.0", "pytest-cov>=4.0", "pytest-xdist>=3.9.0", "ruff>=0.17.7", "pre-commit>=3.0", "pyright>=1.1.390", "pydoclint>=0.5"]
+dev = [{include-group = "train"}, "pytest>=7.0", "pytest-cov>=4.0", "pytest-xdist>=3.9.0", "ruff>=0.17.7", "pre-commit>=3.0", "pyright>=1.1.390", "pydoclint>=0.5"]
 test = [
+    {include-group = "train"},
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "pytest-xdist>=3.9.0",
@@ -60,6 +61,9 @@ docs = [
     "sphinx-copybutton>=0.5",
     "myst-parser>=2.0",
     "py-canon @ git+https://github.com/gojiplus/py-canon@v1",
+]
+train = [
+    "scikit-learn>=1.10.0",
 ]
 
 [project.urls]

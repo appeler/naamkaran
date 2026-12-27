@@ -112,6 +112,43 @@ managed local copy. The Hugging Face client honors its standard authentication
 configuration, including ``HF_TOKEN``.
 
 
+Training and evaluation
+-----------------------
+
+Use a private CSV or CSV.gz with a ``name_first`` column. The following commands
+train on spellings alone. To condition on the recorded label, supply a
+``gender`` column and omit ``--spelling-only``. The conditional run keeps the first F or M
+record for each cleaned spelling. The preparation step reports how many
+spellings had both labels.
+
+.. code-block:: bash
+
+    run=training/runs/spellings
+    uv run --group train python -m training.prepare names.csv.gz "$run/splits" --spelling-only
+    uv run --group train python -m training.train "$run/splits" "$run"
+    uv run --group train python -m training.evaluate "$run/splits" "$run"
+
+Use ``--device mps`` on Apple silicon or ``--device cuda`` on an NVIDIA GPU
+for the training step. The training command resumes from the last complete
+epoch in the run folder. Use a new folder when changing the input or settings.
+Keep the splits and checkpoints private. The two notebooks call the same
+functions.
+
+Each distinct spelling receives equal weight. Training uses 80% of spellings.
+Validation and testing each use half the remainder. Validation loss selects the
+checkpoint. Test likelihood includes the first character and the end of the
+name. Perplexity is the exponential of the average negative log probability
+per symbol. Lower values mean the model assigned more probability to the
+observed spellings. Next-character accuracy uses each true prefix and excludes
+the first character, the end symbol and padding. An exact continuation also
+requires stopping in the right place.
+
+To sample from a local spelling-only run, set ``NAAMKARAN_MODEL_DIR`` to the
+run folder and pass ``gender=None`` to ``generate_names``. A space is a regular
+character. Only newly trained checkpoints have a learned end symbol. The
+published weights still rely on the length limit or sampling an unused index.
+
+
 Authors
 -------
 

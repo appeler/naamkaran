@@ -18,7 +18,7 @@ class GenerateNames(Naamkaran):
         end_letter: str | None = None,
         how_many: int = 1,
         max_length: int = 5,
-        gender: str = "M",
+        gender: str | None = "M",
         temperature: float = 0.5,
         model_fn: str = "",
         vocab_fn: str = "",
