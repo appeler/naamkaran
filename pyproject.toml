@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "naamkaran"
-version = "0.4.0"
+version = "0.5.0"
 description = "Generate synthetic first names with character-level models trained on Indian electoral rolls and Florida voter registrations"
 readme = "README.rst"
 license = "MIT"
